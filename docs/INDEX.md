@@ -107,6 +107,7 @@
 | 2026-12-01 | [AI categorization without a member switch](./decisions/2026-12-01-ai-categorization-without-member-switch.md) | Active |
 | 2026-12-02 | [Dual-transport MCP (`AUTO`) by default](./decisions/2026-12-02-mcp-auto-dual-transport.md) | Active |
 | 2026-12-03 | [The transaction hook lives under /mcp, behind the access key](./decisions/2026-12-03-transaction-hook-under-mcp.md) | Active |
+| 2026-12-05 | [Linxea through a native in-process connector, with a remembered device](./decisions/2026-12-05-linxea-native-connector.md) | Active |
 
 ## Feature notes
 
@@ -149,6 +150,7 @@
 | Amundi Épargne Salariale sync | 2026-08-09 | [amundi-epargne-salariale.md](./features/amundi-epargne-salariale.md) |
 | Crédit Mutuel / CIC Épargne Salariale sync | 2026-10-24 | [cmes-epargne-salariale.md](./features/cmes-epargne-salariale.md) |
 | Natixis Interépargne sync | 2026-11-06 | [natixis-interepargne.md](./features/natixis-interepargne.md) |
+| Linxea sync (assurance vie and PER) | 2026-12-05 | [linxea.md](./features/linxea.md) |
 | CIC and Crédit Mutuel online-banking sync (livrets) | 2026-12-03 | [cic-banking.md](./features/cic-banking.md) |
 | American Express France credit-card sidecar | 2026-10-31 | [amex-sidecar.md](./features/amex-sidecar.md) |
 | Trade Republic — Holdings deduplication | 2026-05-18 | [trade-republic-holding-deduplication.md](./features/trade-republic-holding-deduplication.md) |

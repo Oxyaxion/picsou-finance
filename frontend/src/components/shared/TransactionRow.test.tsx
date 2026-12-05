@@ -101,9 +101,23 @@ describe('TransactionRow CORUM Life operations', () => {
     expect(screen.getByText('RAW CORUM')).toBeInTheDocument()
   })
 
-  it('falls back to the generic label for an unknown type', () => {
-    render(<TransactionRow transaction={corum({ type: 'somethingNew' })} />)
+  it('falls back to the generic label for an unknown type on a CORUM account', () => {
+    render(<TransactionRow transaction={corum({ type: 'somethingNew' })} accountProvider="CORUM" />)
     expect(screen.getByText('accounts.corumLifeOperation.unknown')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['another provider', { type: 'PAYMENTS' }, 'Linxea'],
+    ['an unknown account', { type: 'PAYMENTS' }, undefined],
+  ])('keeps the description of another contract\'s neutral row on %s', (_case, overrides, provider) => {
+    render(
+      <TransactionRow
+        transaction={corum({ ...overrides, description: 'Versement libre programmé' })}
+        accountProvider={provider}
+      />,
+    )
+    expect(screen.getByText('Versement libre programmé')).toBeInTheDocument()
+    expect(screen.queryByText('accounts.corumLifeOperation.unknown')).not.toBeInTheDocument()
   })
 
   it('shows no badge and keeps the bank label for an ordinary row', () => {

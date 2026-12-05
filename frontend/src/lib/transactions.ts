@@ -34,11 +34,21 @@ const CORUM_PROVIDER = 'CORUM'
  * keeps the description the sync wrote.
  */
 export function isCorumLifeOperation(transaction: Transaction, accountProvider?: string | null): boolean {
-  return transaction.budgetNeutral === true
+  return isCorumLifeNeutralRow(transaction, accountProvider)
     // A manual BUY/SELL typed on a CORUM Life line keeps its own trade label.
     || (!transaction.isManual && (transaction.ticker?.startsWith('CORUM-LIFE-') ?? false))
     || (accountProvider === CORUM_PROVIDER && !transaction.isManual
       && transaction.type != null && CORUM_LIFE_PAYMENT_TYPES.includes(transaction.type))
+}
+
+/**
+ * Other contracts write budget-neutral rows too (Linxea, Natixis): on an account known to be
+ * another provider's, or with a type CORUM does not use, the row keeps its own description.
+ */
+function isCorumLifeNeutralRow(transaction: Transaction, accountProvider?: string | null): boolean {
+  if (transaction.budgetNeutral !== true) return false
+  if (accountProvider != null) return accountProvider === CORUM_PROVIDER
+  return transaction.type != null && CORUM_LIFE_OPERATION_TYPES.includes(transaction.type)
 }
 
 /**

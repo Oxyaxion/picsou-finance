@@ -50,6 +50,12 @@ const FRAMEWORK_ROUTES: &[(&str, &str)] = &[
     ("POST", "/api/accounts/{}/restore"),
     ("PUT", "/api/admin/settings/sync-schedule"),
     ("PUT", "/api/accounts/{}/pinned"),
+    // Linxea, a connector the Java backend never had.
+    ("POST", "/api/linxea/auth/initiate"),
+    ("POST", "/api/linxea/auth/complete"),
+    ("POST", "/api/linxea/sync"),
+    ("GET", "/api/linxea/status"),
+    ("DELETE", "/api/linxea/session"),
 ];
 
 /// Spring and axum share the {name} syntax; a regex constraint ({id:\d+}) and the variable name
