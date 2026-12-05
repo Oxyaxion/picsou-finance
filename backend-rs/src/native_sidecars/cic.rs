@@ -1191,9 +1191,17 @@ pub fn parse_accounts_listing(page: &str) -> Result<AccountsListing, AccountsFor
             let numbers: Vec<_> = NUMBER_RE.captures_iter(cells).collect();
             let amounts: Vec<_> = AMOUNT_RE.captures_iter(cells).collect();
             if titles.len() != 1 || numbers.len() != 1 || amounts.len() != 1 {
+                // Counts and the table caption only: a title, number or amount is private.
                 return Err(AccountsFormatError::new(
                     FORMAT_CHANGED,
-                    "An account row has no unique title, number, or balance",
+                    format!(
+                        "An account row has no unique title, number, or balance \
+                         (table '{}': {} title(s), {} number(s), {} balance(s))",
+                        category.chars().take(60).collect::<String>(),
+                        titles.len(),
+                        numbers.len(),
+                        amounts.len()
+                    ),
                 ));
             }
             let account_id: String = text_of(&numbers[0]["number"])
