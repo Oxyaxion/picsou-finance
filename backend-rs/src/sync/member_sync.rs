@@ -36,6 +36,7 @@ pub const CANONICAL_ORDER: &[&str] = &[
     "cic",
     "corum",
     "natixis",
+    "linxea",
     "lbp",
     "bnp",
     "louve",
