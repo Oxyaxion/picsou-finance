@@ -628,4 +628,92 @@ mod tests {
         let c = one(json!({"operations": [{"externalId": "x"}]})).unwrap();
         assert!(c.operations.is_none());
     }
+
+    #[test]
+    fn points_before_an_operation_of_an_unknown_category_are_skipped() {
+        let mut ops = contract(json!({})).operations.unwrap();
+        ops.push(Operation {
+            external_id: Some("w1".to_owned()),
+            date: NaiveDate::from_ymd_opt(2026, 2, 1),
+            amount_eur: Some(Decimal::from(-50)),
+            category: Some("WITHDRAWALS".to_owned()),
+            label: None,
+        });
+        let c =
+            one(json!({ "operations": serde_json::to_value(ops_json(&ops)).unwrap() })).unwrap();
+        let dates: Vec<_> = c.history.iter().map(|p| p.date.to_string()).collect();
+        assert_eq!(dates, ["2026-03-01"]);
+    }
+
+    fn ops_json(ops: &[Operation]) -> Vec<serde_json::Value> {
+        ops.iter()
+            .map(|op| {
+                json!({
+                    "externalId": op.external_id, "date": op.date, "category": op.category,
+                    "amountEur": op.amount_eur.map(|a| a.to_string()), "label": op.label
+                })
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_gain_larger_than_the_balance_falls_back_to_the_net_paid_in_amount() {
+        let c = one(json!({ "gainEur": "2000", "withdrawnEur": "200" })).unwrap();
+        assert_eq!(c.invested_eur, Decimal::from(800));
+        let c = one(json!({ "gainEur": "2000", "paidInEur": null })).unwrap();
+        assert_eq!(
+            c.invested_eur,
+            Decimal::from(1100),
+            "no usable figure: no gain at all"
+        );
+    }
+
+    #[test]
+    fn extreme_figures_never_panic() {
+        let max = Decimal::MAX.to_string();
+        let min = Decimal::MIN.to_string();
+        let c = one(json!({ "gainEur": min })).unwrap();
+        assert_eq!(
+            c.invested_eur,
+            Decimal::from(1000),
+            "overflow falls back to paid in"
+        );
+        let c = one(json!({ "paidInEur": min, "withdrawnEur": max, "gainEur": null })).unwrap();
+        assert_eq!(c.invested_eur, Decimal::from(1100));
+        // Two huge payments after every point: the sums overflow and the points are skipped.
+        let c = one(json!({ "operations": [
+            {"externalId": "a", "date": "2026-04-01", "amountEur": max, "category": "PAYMENTS"},
+            {"externalId": "b", "date": "2026-04-02", "amountEur": max, "category": "PAYMENTS"}
+        ]}))
+        .unwrap();
+        assert!(c.history.is_empty());
+    }
+
+    #[test]
+    fn the_scheduled_payment_keeps_only_known_frequencies_and_positive_amounts() {
+        let plan = |amount: &str, frequency: &str| {
+            one(json!({ "recurring": { "amountEur": amount, "frequency": frequency } }))
+                .unwrap()
+                .scheduled_payment
+        };
+        assert_eq!(
+            plan("50", "MONTHLY"),
+            Some((Decimal::from(50), RecurringCadence::Monthly))
+        );
+        assert_eq!(
+            plan("50", "quarterly"),
+            Some((Decimal::from(50), RecurringCadence::Quarterly))
+        );
+        assert_eq!(
+            plan("50", "ANNUAL"),
+            Some((Decimal::from(50), RecurringCadence::Yearly))
+        );
+        assert_eq!(
+            plan("50", "YEARLY"),
+            Some((Decimal::from(50), RecurringCadence::Yearly))
+        );
+        assert_eq!(plan("50", "WEEKLY"), None);
+        assert_eq!(plan("0", "MONTHLY"), None);
+        assert_eq!(one(json!({})).unwrap().scheduled_payment, None);
+    }
 }

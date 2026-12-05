@@ -893,3 +893,38 @@ async fn an_unattended_login_on_a_forgotten_device_sends_no_code() {
     assert_eq!(started, json!({ "mfaRequired": true, "mfaType": "EMAIL" }));
     assert_eq!(state.lock().unwrap().codes_sent, 0);
 }
+
+#[tokio::test]
+async fn a_code_of_the_wrong_length_is_refused_before_linxea_counts_a_try() {
+    let (_server, sidecar, state) = linxea().await;
+    // Any wrong code Linxea saw would now end the attempt.
+    state.lock().unwrap().remaining_attempts = 0;
+    let started = post(
+        &sidecar,
+        "/initiate",
+        json!({ "identifier": "member", "password": PASSWORD }),
+    )
+    .await
+    .unwrap();
+    let pid = started["processId"].as_str().unwrap();
+
+    let short = post(
+        &sidecar,
+        "/complete",
+        json!({ "processId": pid, "code": "12345" }),
+    )
+    .await;
+
+    assert_eq!(
+        short.unwrap_err(),
+        (StatusCode::BAD_REQUEST, "INVALID_OTP".to_owned())
+    );
+    let done = post(
+        &sidecar,
+        "/complete",
+        json!({ "processId": pid, "code": CODE }),
+    )
+    .await
+    .unwrap();
+    assert!(done["sessionState"].is_string());
+}

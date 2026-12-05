@@ -565,3 +565,46 @@ async fn a_failed_sidecar_answer_is_reported_with_its_code() {
     assert_eq!(refused.json()["code"], "INVALID_CREDENTIALS");
     assert_eq!(status(&client).await["isActive"], false);
 }
+
+#[tokio::test]
+async fn disconnecting_cancels_a_parked_login_and_forgets_the_session_and_credentials() {
+    let sidecar = MockServer::start().await;
+    portfolio_answers(&sidecar, portfolio("state-2", json!(null))).await;
+    Mock::given(method("POST"))
+        .and(path("/cancel"))
+        .and(body_partial_json(json!({ "processId": "p-1" })))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&sidecar)
+        .await;
+    let app = app_with_sidecar(URL, &sidecar).await;
+    let (client, member_id) = admin(&app).await;
+    login_with_code(&app, &client, &sidecar, true).await;
+    assert!(
+        session_of(&app, BANK, member_id)
+            .await
+            .unwrap()
+            .encrypted_credentials
+            .is_some()
+    );
+    // A second login waits for its code when the member disconnects.
+    client
+        .post("/api/linxea/auth/initiate")
+        .json(&json!({ "login": "member@example.org", "password": "secret", "remember": true }))
+        .send()
+        .await;
+
+    let cleared = client.delete("/api/linxea/session").send().await;
+
+    assert_eq!(cleared.status, 204, "{}", cleared.text());
+    assert!(session_of(&app, BANK, member_id).await.is_none());
+    let after = status(&client).await;
+    assert_eq!(after["isActive"], false);
+    assert_eq!(after["credentialsRemembered"], false);
+    let late = client
+        .post("/api/linxea/auth/complete")
+        .json(&json!({ "processId": "p-1", "code": "123456" }))
+        .send()
+        .await;
+    assert_eq!(late.json()["code"], "AUTH_ATTEMPT_EXPIRED");
+}

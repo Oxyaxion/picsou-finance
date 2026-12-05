@@ -75,7 +75,8 @@ sync: /portfolio → refreshed session state stored → prepare (checks) → com
 
 - `connectors::linxea` unit tests — credentials round trip, contract checks, history
 - `tests/integration/connectors/linxea.rs` — login, remembered device, stored credentials and
-  re-login, operations window, failure atomicity, member isolation
+  re-login, disconnect (parked login cancelled, credentials forgotten), operations window,
+  failure atomicity, member isolation
 - `native_sidecars::linxea` unit tests and `tests/integration/native_sidecars_b/linxea.rs` —
   the sidecar against a fake Linxea
 

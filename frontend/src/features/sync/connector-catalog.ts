@@ -108,7 +108,7 @@ export const CONNECTOR_CATALOG: SyncConnectorEntry[] = [
 
   { id: 'exchanges', syncCategory: 'cryptoAndWealth', labelKey: 'sync.exchanges.title', descKey: 'addAccount.desc.exchanges', icon: BitcoinLogo, keywords: 'binance meria okx crypto exchange', addAccount: { key: 'exchanges', category: 'crypto' } },
   { id: 'wallets', syncCategory: 'cryptoAndWealth', labelKey: 'sync.wallets.title', descKey: 'addAccount.desc.wallets', icon: EthereumLogo, keywords: 'bitcoin ethereum solana evm wallet', addAccount: { key: 'wallets', category: 'crypto' } },
-    { id: 'corum', syncCategory: 'cryptoAndWealth', labelKey: 'sync.corum.title', descKey: 'addAccount.desc.corum', icon: CorumLogo, keywords: 'corum scpi assurance vie', addAccount: { key: 'corum', category: 'investing' } },
+  { id: 'corum', syncCategory: 'cryptoAndWealth', labelKey: 'sync.corum.title', descKey: 'addAccount.desc.corum', icon: CorumLogo, keywords: 'corum scpi assurance vie', addAccount: { key: 'corum', category: 'investing' } },
   { id: 'sofidy', syncCategory: 'cryptoAndWealth', labelKey: 'sync.sofidy.title', descKey: 'addAccount.desc.sofidy', icon: SofidyLogo, keywords: 'sofidy scpi immobilier', addAccount: { key: 'sofidy', category: 'investing' } },
   { id: 'louve', syncCategory: 'cryptoAndWealth', labelKey: 'sync.louve.title', descKey: 'addAccount.desc.louve', icon: Buildings, keywords: 'louve invest scpi immobilier', addAccount: { key: 'louve', category: 'investing' } },
   { id: 'finary', syncCategory: 'cryptoAndWealth', labelKey: 'sync.finary.title', descKey: 'addAccount.desc.finary', icon: FinaryLogo, keywords: 'finary agregateur patrimoine', addAccount: { key: 'finary', category: 'manual' } },

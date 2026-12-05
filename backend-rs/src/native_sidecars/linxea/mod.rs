@@ -3,8 +3,10 @@
 //! The client space (espaceclient.linxea.com) is a SPA over JSON APIs behind an OpenID Connect
 //! server with PKCE. Nothing needs a browser: no captcha, no script challenge.
 //! - `GET /health`
-//! - `POST /initiate`  (`{identifier, password, sessionState?}`) → `{mfaRequired: false, sessionState}`
-//!   when the device is remembered, else `{processId, mfaRequired: true, mfaType: "EMAIL"}`
+//! - `POST /initiate`  (`{identifier, password, sessionState?, allowMfa?}`) →
+//!   `{mfaRequired: false, sessionState}` when the device is remembered, else
+//!   `{processId, mfaRequired: true, mfaType: "EMAIL"}`; with `allowMfa: false` (the unattended
+//!   re-login) no code is sent and the answer is `{mfaRequired: true, mfaType: "EMAIL"}`
 //! - `POST /complete`  (`{processId, code}`) → `{sessionState}`
 //! - `POST /cancel`    (`{processId}`) → 204
 //! - `POST /portfolio` (`{sessionState}`) → `{sessionState, contracts}`

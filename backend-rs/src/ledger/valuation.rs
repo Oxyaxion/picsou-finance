@@ -315,7 +315,7 @@ async fn valuation_with_holdings(
     let ticker = account.ticker.as_deref();
     if holdings.is_empty() {
         // A CORUM Life or Linxea contract keeps its own cost basis without lines too; both figures are
-        // the EUR amounts CORUM reported, so an edited account currency must not convert one.
+        // the EUR amounts the insurer reported, so an edited account currency must not convert one.
         if let Some(invested) = account.provider_invested_eur
             && account.is_synced_insurer_contract_with_cost_basis()
         {
