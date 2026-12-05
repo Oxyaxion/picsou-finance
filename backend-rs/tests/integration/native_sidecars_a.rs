@@ -1842,6 +1842,23 @@ fn cic_accounts_parser_matches_python_security_and_edge_cases() {
         assert_eq!(err.code, cic::FORMAT_CHANGED, "must fail for: {bad_row}");
     }
 
+    // A rejected row names its table and what it found, never the row's own text
+    let two_balances =
+        r#"+1&nbsp;234,56 EUR</span><span class="ei_sdsf_montant pos">+7&nbsp;890,12 EUR"#;
+    let row = cic_account_row(9, "LIVRET EXAMPLE", "10000 012345678 09", two_balances);
+    let tbl = cic_accounts_table("Livrets et comptes d&#39;épargne", &row);
+    let err = cic::parse_accounts(&page.replace("</body>", &format!("{tbl}</body>"))).unwrap_err();
+    assert_eq!(err.code, cic::FORMAT_CHANGED);
+    assert!(
+        err.message
+            .ends_with("1 title(s), 1 number(s), 2 balance(s))"),
+        "{}",
+        err.message
+    );
+    for private in ["EXAMPLE", "012345678", "234,56", "890,12", "DOE"] {
+        assert!(!err.message.contains(private), "{}", err.message);
+    }
+
     // Error omits private product text and truncates category name to 60 chars
     let private_title = "Assurance 12 500,00 EUR M EXAMPLE";
     let long_cat = "C".repeat(100);

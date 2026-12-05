@@ -710,6 +710,19 @@ class PageTest(unittest.TestCase):
         self.assertIn("'nouveaux comptes'", str(error.exception))
         self.assertNotIn("'LIVRET A'", str(error.exception))
 
+    def test_a_rejected_row_names_its_table_and_counts_never_its_text(self):
+        two_balances = '+1&nbsp;234,56 EUR</span><span class="ei_sdsf_montant pos">+7&nbsp;890,12 EUR'
+        row = account_row(9, "LIVRET EXAMPLE", "10000 012345678 09", two_balances)
+        page = ACCOUNTS_PAGE.replace("</body>", accounts_table("Livrets et comptes d&#39;épargne", row) + "</body>")
+
+        with self.assertRaises(AccountsFormatError) as error:
+            parse_accounts(page)
+
+        message = str(error.exception)
+        self.assertTrue(message.endswith("1 title(s), 1 number(s), 2 balance(s))"), message)
+        for private in ("EXAMPLE", "012345678", "234,56", "890,12", "DOE"):
+            self.assertNotIn(private, message)
+
     def assert_unknown_row_fails(self, cells):
         for category in ("", "Nouveaux comptes"):
             table = accounts_table(category, f"<tr>{cells}</tr>")

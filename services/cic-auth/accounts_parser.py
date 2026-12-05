@@ -387,9 +387,14 @@ def parse_accounts_listing(page: str) -> tuple[list[dict], list[str], list[str]]
             amount = _AMOUNT_RE.search(cells)
             if not _has_account_data(cells, contract=True):
                 continue
-            if (title is None or number is None or amount is None
-                    or any(len(pattern.findall(cells)) > 1 for pattern in (_TITLE_RE, _NUMBER_RE, _AMOUNT_RE))):
-                raise AccountsFormatError(FORMAT_CHANGED, "An account row has no unique title, number, or balance")
+            counts = [len(pattern.findall(cells)) for pattern in (_TITLE_RE, _NUMBER_RE, _AMOUNT_RE)]
+            if counts != [1, 1, 1]:
+                # Counts and the table caption only: a title, number or amount is private.
+                raise AccountsFormatError(
+                    FORMAT_CHANGED,
+                    "An account row has no unique title, number, or balance "
+                    f"(table {category[:60]!r}: {counts[0]} title(s), {counts[1]} number(s), {counts[2]} balance(s))",
+                )
             account_id = re.sub(r"\D", "", _text(number.group("number")))
             if not account_id:
                 raise AccountsFormatError(FORMAT_CHANGED, "An account row has an empty number")
