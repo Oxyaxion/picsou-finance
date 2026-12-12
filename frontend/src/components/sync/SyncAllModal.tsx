@@ -174,8 +174,10 @@ const ProviderIcon: Record<SyncConnection['providerType'], React.ComponentType<{
   sg: Bank,
   cmes: PiggyBank,
   natixis: PiggyBank,
+  linxea: PiggyBank,
   cic: PiggyBank,
 }
+
 
 /**
  * Whether a row offers to sign in again: when only that brings it back, and after any failed sync,
@@ -426,6 +428,7 @@ export function SyncAllModal({ open, onOpenChange, onActiveSyncChange }: SyncAll
     },
     useSidecarRow('cmes', 'Crédit Mutuel / CIC Épargne Salariale', 'Crédit Mutuel Épargne Salariale'),
     useSidecarRow('natixis', 'Natixis Interépargne'),
+    useSidecarRow('linxea', 'Linxea'),
     // Crédit Mutuel also names Enable Banking accounts. Only match CIC by name.
     useSidecarRow('cic', 'CIC / Crédit Mutuel (livrets)', 'CIC'),
   ]
