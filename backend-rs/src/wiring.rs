@@ -571,6 +571,7 @@ impl ConnectionRemoval for SyncConnectionRemoval {
                 | ConnectionKind::Lbp
                 | ConnectionKind::Natixis
                 | ConnectionKind::SocieteGenerale
+                | ConnectionKind::Linxea
                 | ConnectionKind::TradeRepublic
         )
     }
@@ -594,6 +595,10 @@ impl ConnectionRemoval for SyncConnectionRemoval {
             K::SocieteGenerale => {
                 RemovalLock::new(kind, state.connectors.sg_logins.write_lock_owned().await)
             }
+            K::Linxea => RemovalLock::new(
+                kind,
+                state.connectors.linxea_logins.write_lock_owned().await,
+            ),
             K::TradeRepublic => RemovalLock::new(
                 kind,
                 state
@@ -711,7 +716,11 @@ impl ConnectionRemoval for SyncConnectionRemoval {
                 state.connectors.natixis_logins.forget_member(member_id);
                 delete_sidecar(&state, &mut *conn, SidecarBank::Natixis, member_id).await?
             }
-            K::Linxea => delete_sidecar(&state, &mut *conn, SidecarBank::Linxea, member_id).await?,
+            K::Linxea => {
+                debug_assert!(lock.covers(K::Linxea));
+                state.connectors.linxea_logins.forget_member(member_id);
+                delete_sidecar(&state, &mut *conn, SidecarBank::Linxea, member_id).await?
+            }
             K::TradeRepublic => {
                 debug_assert!(lock.covers(K::TradeRepublic));
                 delete_sidecar(&state, &mut *conn, SidecarBank::TradeRepublic, member_id).await?
