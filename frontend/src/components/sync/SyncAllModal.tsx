@@ -178,7 +178,6 @@ const ProviderIcon: Record<SyncConnection['providerType'], React.ComponentType<{
   cic: PiggyBank,
 }
 
-
 /**
  * Whether a row offers to sign in again: when only that brings it back, and after any failed sync,
  * since a session can be dead for the bank before the server knows it. The server replaces the old
