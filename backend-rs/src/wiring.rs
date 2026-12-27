@@ -718,8 +718,21 @@ impl ConnectionRemoval for SyncConnectionRemoval {
             }
             K::Linxea => {
                 debug_assert!(lock.covers(K::Linxea));
+                let dropped = state.connectors.linxea_logins.member_process_ids(member_id);
                 state.connectors.linxea_logins.forget_member(member_id);
-                delete_sidecar(&state, &mut *conn, SidecarBank::Linxea, member_id).await?
+                let removed =
+                    delete_sidecar(&state, &mut *conn, SidecarBank::Linxea, member_id).await?;
+                let state = state.clone();
+                return Ok(RemovedConnection {
+                    removed,
+                    after_commit: (!dropped.is_empty()).then(|| {
+                        Box::new(move || {
+                            tokio::spawn(async move {
+                                connectors::linxea::cancel_pending(&state, dropped).await;
+                            });
+                        }) as Box<dyn FnOnce() + Send>
+                    }),
+                });
             }
             K::TradeRepublic => {
                 debug_assert!(lock.covers(K::TradeRepublic));

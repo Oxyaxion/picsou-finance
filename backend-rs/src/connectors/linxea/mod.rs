@@ -291,7 +291,7 @@ async fn store_and_queue(
     let encrypted = credentials
         .map(|plain| state.crypto.encrypt(&plain))
         .transpose()?;
-    let job = {
+    let (job, stored) = {
         let _write = logins(state).write_lock().await;
         if logins(state).generation(member_id) != generation {
             return Err(error(
@@ -314,12 +314,14 @@ async fn store_and_queue(
                 },
             )
             .await?;
+        let stored = session::find(&mut tx, BANK, member_id)
+            .await?
+            .ok_or_else(|| AppError::internal("queued sidecar session missing after insert"))?;
         tx.commit().await?;
-        job
+        (job, stored)
     };
-    let status = get_status(state, member_id).await?;
     template().submit(state, job)?;
-    Ok(status)
+    Ok(StatusResponse::of(&stored))
 }
 
 async fn sync_now(State(state): State<AppState>, auth: Auth, ip: ClientIp) -> AppResult<Response> {
@@ -340,10 +342,15 @@ async fn clear(State(state): State<AppState>, auth: Auth) -> AppResult<StatusCod
         template().clear(&state, auth.member_id).await?;
         dropped
     };
-    for process_id in dropped {
-        cancel_auth(&state, &process_id).await;
-    }
+    cancel_pending(&state, dropped).await;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// Best effort: tells the sidecar to drop parked logins after a disconnect or last-account removal.
+pub async fn cancel_pending(state: &AppState, process_ids: Vec<String>) {
+    for process_id in process_ids {
+        cancel_auth(state, &process_id).await;
+    }
 }
 
 /// Best effort: the sidecar drops the parked login; a failure only costs it its TTL.
@@ -448,9 +455,19 @@ impl SyncStrategy for Strategy {
             }
             other => other?,
         };
-        // The refresh token was rotated: the new one is kept even if the import then fails.
+        // The refresh token was rotated: the new one is kept even if decoding or the import fails.
         store_refreshed_state(state, job, answer.session_state.as_deref()).await?;
-        Ok(write::prepare(answer.contracts)?)
+        let contracts: Option<Vec<Contract>> = answer
+            .contracts
+            .map(serde_json::from_value)
+            .transpose()
+            .map_err(|_| {
+                error(
+                    SidecarErrorCode::InvalidData,
+                    "Could not read Linxea contracts",
+                )
+            })?;
+        Ok(write::prepare(contracts)?)
     }
 
     async fn commit(
@@ -493,7 +510,7 @@ impl SyncStrategy for Strategy {
 #[serde(rename_all = "camelCase")]
 struct PortfolioAnswer {
     session_state: Option<String>,
-    contracts: Option<Vec<Contract>>,
+    contracts: Option<Value>,
 }
 
 async fn read_portfolio(state: &AppState, plain_state: &str) -> Result<PortfolioAnswer, SyncError> {
@@ -569,36 +586,21 @@ async fn reauthenticate(state: &AppState, job: &SyncJob) -> JobResult<String> {
         );
         return Err(expired("Linxea asks for a new e-mail code").into());
     }
-    let plain = non_blank(result.session_state, "Linxea did not return a session")?;
-    if !replace_session_state(state, job, &plain).await? {
-        return Err(expired("Linxea session changed").into());
-    }
+    let plain = result
+        .session_state
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| {
+            error(
+                SidecarErrorCode::InvalidData,
+                "Linxea did not return a session",
+            )
+        })?;
+    template().save_renewal(state, job, &plain).await?;
     tracing::info!(
         "Linxea re-logged in with stored credentials (member={})",
         job.member_id
     );
     Ok(plain)
-}
-
-/// Writes a new session state on the job's session if it is still the running one.
-async fn replace_session_state(state: &AppState, job: &SyncJob, plain: &str) -> JobResult<bool> {
-    let encrypted = state.crypto.encrypt(plain)?;
-    let mut tx = state.db.begin().await?;
-    members::lock_or_throw(&mut tx, job.member_id).await?;
-    let updated =
-        match session::find_by_id_for_update(&mut tx, job.session_id, job.member_id).await? {
-            Some(mut current)
-                if current.active && current.sync_status == SidecarSyncStatus::Running =>
-            {
-                let now = state.clock.now();
-                current.update_session_state(encrypted, now);
-                session::save(&mut tx, &current, now).await?;
-                true
-            }
-            _ => false,
-        };
-    tx.commit().await?;
-    Ok(updated)
 }
 
 async fn store_refreshed_state(
@@ -607,9 +609,7 @@ async fn store_refreshed_state(
     plain: Option<&str>,
 ) -> JobResult<()> {
     match plain.filter(|s| !s.trim().is_empty()) {
-        Some(plain) => {
-            replace_session_state(state, job, plain).await?;
-        }
+        Some(plain) => template().save_renewal(state, job, plain).await?,
         None => tracing::warn!(
             "Linxea returned no session state, keeping the stored one (member={})",
             job.member_id

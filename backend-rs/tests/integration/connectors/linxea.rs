@@ -656,3 +656,63 @@ async fn an_account_the_member_keeps_by_hand_is_left_alone_while_still_listed() 
     portfolio_answers(&sidecar, portfolio("state-2", recent_operations())).await;
     check_kept_by_hand(BANK, URL, "/api/linxea", &sidecar, "linxea_C-1").await;
 }
+
+#[tokio::test]
+async fn relogin_with_blank_session_state_reports_invalid_data() {
+    let sidecar = expiring_sidecar(
+        ResponseTemplate::new(200)
+            .set_body_json(json!({ "mfaRequired": false, "sessionState": "   " })),
+    )
+    .await;
+    let app = app_with_sidecar(URL, &sidecar).await;
+    let (client, _) = admin(&app).await;
+
+    login_with_code(&app, &client, &sidecar, true).await;
+
+    let after = status(&client).await;
+    assert_eq!(after["lastSyncError"], "INVALID_DATA", "{after}");
+    assert_eq!(after["isActive"], true);
+    assert_eq!(after["credentialsRemembered"], true);
+}
+
+#[tokio::test]
+async fn malformed_portfolio_contracts_still_keep_the_rotated_session() {
+    let sidecar = MockServer::start().await;
+    portfolio_answers(
+        &sidecar,
+        json!({ "sessionState": "state-2", "contracts": "not-a-list" }),
+    )
+    .await;
+    let app = app_with_sidecar(URL, &sidecar).await;
+    let (client, member_id) = admin(&app).await;
+
+    login_with_code(&app, &client, &sidecar, false).await;
+
+    let after = status(&client).await;
+    assert_eq!(after["lastSyncError"], "INVALID_DATA", "{after}");
+    let session = session_of(&app, BANK, member_id).await.unwrap();
+    assert_eq!(
+        app.state.crypto.decrypt(&session.session_state).unwrap(),
+        "state-2"
+    );
+}
+
+#[tokio::test]
+async fn throttled_relogin_reports_rate_limited_and_keeps_session_and_credentials() {
+    let sidecar = expiring_sidecar(ResponseTemplate::new(500)).await;
+    let app = app_with_sidecar(URL, &sidecar).await;
+    let (client, member_id) = admin(&app).await;
+    let key = member_id.to_string();
+    while app
+        .state
+        .limits
+        .try_consume(&picsou::http::rate_limit::policies::LINXEA_RELOGIN, &key)
+    {}
+
+    login_with_code(&app, &client, &sidecar, true).await;
+
+    let after = status(&client).await;
+    assert_eq!(after["lastSyncError"], "RATE_LIMITED", "{after}");
+    assert_eq!(after["isActive"], true);
+    assert_eq!(after["credentialsRemembered"], true);
+}
