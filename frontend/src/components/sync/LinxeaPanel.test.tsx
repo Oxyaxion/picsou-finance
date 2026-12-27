@@ -167,4 +167,41 @@ describe('LinxeaPanel', () => {
     await waitFor(() => expect(apiDelete).toHaveBeenCalledWith('/linxea/session'))
     expect(await screen.findByLabelText('sync.linxea.login')).toBeInTheDocument()
   })
+
+  it('skips the e-mail code step when Linxea remembers the device', async () => {
+    const queued: LinxeaSessionStatus = {
+      ...NO_SESSION,
+      isActive: true,
+      syncStatus: 'QUEUED',
+      credentialsRemembered: false,
+    }
+    let status: LinxeaSessionStatus = NO_SESSION
+    apiGet.mockImplementation(() => Promise.resolve({ data: status }))
+    apiPost.mockImplementation((url: string) => {
+      if (url === '/linxea/auth/initiate') {
+        status = queued
+        return Promise.resolve({ data: { processId: null, mfaRequired: false, mfaType: null } })
+      }
+      return Promise.reject(new Error(url))
+    })
+    renderPanel()
+
+    fireEvent.change(await screen.findByLabelText('sync.linxea.login'), {
+      target: { value: 'member@example.org' },
+    })
+    fireEvent.change(screen.getByLabelText('sync.linxea.password'), {
+      target: { value: 'secret' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'sync.linxea.connect' }))
+
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenCalledWith('/linxea/auth/initiate', {
+        login: 'member@example.org',
+        password: 'secret',
+        remember: false,
+      }),
+    )
+    expect(screen.queryByLabelText('sync.linxea.otpCode')).not.toBeInTheDocument()
+    expect(await screen.findByText('sync.linxea.sessionActive')).toBeInTheDocument()
+  })
 })

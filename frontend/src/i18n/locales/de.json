@@ -2723,7 +2723,7 @@
       "noSession": "Keine aktive Sitzung",
       "sessionActive": "Sitzung aktiv",
       "remember": "Meine Zugangsdaten speichern (verschlüsselt)",
-      "credentialsRemembered": "Zugangsdaten gespeichert (verschlüsselt): Picsou meldet sich selbst neu an, wenn die Sitzung abläuft, ohne Code solange Linxea das Gerät kennt (30 Tage). Trenne die Verbindung, um sie zu löschen.",
+      "credentialsRemembered": "Zugangsdaten gespeichert (verschlüsselt): Picsou meldet sich selbst neu an, wenn die Sitzung abläuft, ohne Code, solange Linxea das Gerät kennt (30 Tage). Trenne die Verbindung, um sie zu löschen.",
       "scope": "Synchronisiert deine Lebensversicherungs- und PER-Verträge bei Linxea (Linxea Vie, Linxea Spirit PER…): Anlagen, Bewertung, Verlauf und Buchungen. Bei der ersten Anmeldung wird ein Code per E-Mail gesendet, danach merkt sich Linxea das Gerät 30 Tage lang.",
       "errors": {
         "tooManyAttempts": "Linxea hat weitere Versuche blockiert. Versuche es später erneut.",

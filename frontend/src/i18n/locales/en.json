@@ -3109,7 +3109,7 @@
       "sessionActive": "Session active",
       "remember": "Remember my credentials (encrypted)",
       "credentialsRemembered": "Credentials remembered (encrypted): Picsou logs in again by itself when the session expires, with no code while Linxea remembers the device (30 days). Disconnect to forget them.",
-      "scope": "Syncs your Linxea life insurance and PER contracts (Linxea Vie, Linxea Spirit PER…): supports, valuation, past values and operations. A code is sent by e-mail on the first login, then Linxea remembers the device for 30 days.",
+      "scope": "Syncs your Linxea life insurance and PER contracts (Linxea Vie, Linxea Spirit PER…): holdings, valuation, past values and operations. A code is sent by e-mail on the first login, then Linxea remembers the device for 30 days.",
       "errors": {
         "tooManyAttempts": "Linxea blocked further attempts. Try again later.",
         "invalidCredentials": "Linxea rejected the identifier or password.",

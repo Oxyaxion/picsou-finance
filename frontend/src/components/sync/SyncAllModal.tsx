@@ -427,7 +427,14 @@ export function SyncAllModal({ open, onOpenChange, onActiveSyncChange }: SyncAll
     },
     useSidecarRow('cmes', 'Crédit Mutuel / CIC Épargne Salariale', 'Crédit Mutuel Épargne Salariale'),
     useSidecarRow('natixis', 'Natixis Interépargne'),
-    useSidecarRow('linxea', 'Linxea'),
+    // Only session state or a synced `linxea_` contract establishes a Linxea connection; a manual
+    // account labelled "Linxea" never does.
+    useSidecarRow(
+      'linxea',
+      'Linxea',
+      null,
+      a => !a.isManual && a.externalAccountId?.startsWith('linxea_') === true,
+    ),
     // Crédit Mutuel also names Enable Banking accounts. Only match CIC by name.
     useSidecarRow('cic', 'CIC / Crédit Mutuel (livrets)', 'CIC'),
   ]

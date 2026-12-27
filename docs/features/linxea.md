@@ -1,6 +1,6 @@
 # Feature: Linxea sync (assurance vie and PER)
 
-> Last updated: 2026-12-23
+> Last updated: 2026-12-27
 
 ## Context
 
@@ -79,6 +79,8 @@ sync: /portfolio → refreshed session state stored → prepare (checks) → com
   failure atomicity, member isolation
 - `native_sidecars::linxea` unit tests and `tests/integration/native_sidecars_b/linxea.rs` —
   the sidecar against a fake Linxea
+- `frontend/src/components/sync/LinxeaPanel.test.tsx` — e-mail OTP flow, remembered device,
+  retryable `INVALID_OTP`, attempt reset, queued sync failure, and disconnect
 
 ## Links
 
